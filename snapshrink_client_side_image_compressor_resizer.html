@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapShrink — Free Client-Side Image Compressor & Resizer</title>
+  <meta name="description" content="Compress and resize JPG, PNG, and WebP images directly in your browser. 100% private client-side processing with zero server uploads." />
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle checkerboard background for transparent PNG/WebP previews */
+    .checkerboard {
+      background-color: #f8fafc;
+      background-image: 
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%), 
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #e2e8f0;
+      height: 0.45rem;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #4f46e5;
+      height: 1.15rem;
+      width: 1.15rem;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background-color: #4338ca;
+      transform: scale(1.1);
+    }
+
+    /* AdSense placeholder subtle diagonal pattern */
+    .ad-slot-pattern {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #f8fafc,
+        #f8fafc 10px,
+        #f1f5f9 10px,
+        #f1f5f9 20px
+      );
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800 flex flex-col min-h-screen">
+
+  <!-- ===================================================================== -->
+  <!-- 1. CLEAN NAVIGATION HEADER                                            -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <a href="#compressor" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <span class="font-extrabold text-xl tracking-tight text-slate-900">Snap<span class="text-indigo-600">Shrink</span></span>
+            <span class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Local &amp; Private</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="#compressor" class="hover:text-indigo-600 transition">Compressor</a>
+          <a href="#how-it-works" class="hover:text-indigo-600 transition">How It Works</a>
+          <a href="#faq" class="hover:text-indigo-600 transition">FAQ</a>
+          <button type="button" onclick="openModal('about')" class="hover:text-indigo-600 transition">About</button>
+          <button type="button" onclick="openModal('privacy')" class="hover:text-indigo-600 transition">Privacy Policy</button>
+        </nav>
+
+        <!-- Mobile Menu Button -->
+        <div class="flex md:hidden">
+          <button id="mobileMenuBtn" type="button" aria-label="Toggle Menu" class="p-2.5 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Navigation -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1">
+      <a href="#compressor" onclick="closeMobileMenu()" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600">Compressor</a>
+      <a href="#how-it-works" onclick="closeMobileMenu()" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600">How It Works</a>
+      <a href="#faq" onclick="closeMobileMenu()" class="block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600">FAQ</a>
+      <button type="button" onclick="closeMobileMenu(); openModal('about')" class="w-full text-left block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600">About</button>
+      <button type="button" onclick="closeMobileMenu(); openModal('privacy')" class="w-full text-left block px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600">Privacy Policy</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ADSENSE-READY TOP LEADERBOARD SLOT (ZERO CLS / FIXED MIN-HEIGHT)   -->
+  <!-- ===================================================================== -->
+  <div class="w-full bg-slate-100/80 border-b border-slate-200/80 py-3 px-4">
+    <div class="max-w-5xl mx-auto flex flex-col items-center">
+      <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Advertisement</span>
+      <!-- Reserved 728x90 (Desktop) / 320x90 (Mobile) container to guarantee 0.00 Cumulative Layout Shift -->
+      <div class="w-full max-w-[728px] min-h-[90px] rounded-xl border border-dashed border-slate-300 ad-slot-pattern flex flex-col items-center justify-center text-center px-4 py-2">
+        <p class="text-xs font-semibold text-slate-500">Google AdSense Responsive Leaderboard Slot (728×90)</p>
+        <p class="text-[11px] text-slate-400">Fixed min-height reserved to prevent layout shift (CLS = 0)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT AREA                                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-grow">
+    
+    <!-- HERO & INTERACTIVE COMPRESSOR TOOL -->
+    <section id="compressor" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-14">
+      
+      <!-- Hero Title & Privacy Assurance Pill -->
+      <div class="text-center max-w-3xl mx-auto mb-8">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium mb-4 shadow-2xs">
+          <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>100% Local Processing — Your images never leave your browser.</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
+          Compress &amp; Resize Images <span class="text-indigo-600">Instantly</span>
+        </h1>
+        <p class="text-slate-600 text-base sm:text-lg">
+          Shrink JPG, PNG, and WebP file sizes by up to 80% with zero server uploads, zero quality guesswork, and complete privacy.
+        </p>
+      </div>
+
+      <!-- Notification Toast Banner (Replaces alert()) -->
+      <div id="statusToast" class="hidden max-w-3xl mx-auto mb-6 rounded-xl p-4 border text-sm font-medium flex items-center justify-between shadow-sm transition-all">
+        <div class="flex items-center gap-2.5">
+          <span id="statusToastIcon"></span>
+          <span id="statusToastMsg"></span>
+        </div>
+        <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 2-Column Layout: Main Tool Workspace + Right Sidebar (with AdSense 300x250 slot) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- LEFT / MAIN WORKSPACE (8 Cols on Desktop) -->
+        <div class="lg:col-span-8 space-y-6">
+          
+          <!-- Upload Dropzone Card -->
+          <div id="dropZone" class="relative bg-white rounded-2xl border-2 border-dashed border-slate-300 hover:border-indigo-500 transition-colors p-6 sm:p-10 text-center shadow-xs cursor-pointer group">
+            <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mb-1">
+              Drop your image here, or <span class="text-indigo-600 underline decoration-indigo-300 underline-offset-4">browse files</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mb-5">
+              Supports JPG, JPEG, PNG, and WebP • Processed locally via HTML5 Canvas
+            </p>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button type="button" id="selectFileBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
+                Choose Image
+              </button>
+              <button type="button" id="samplePhotoBtn" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-200 transition cursor-pointer flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Try with a Sample Photo
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Editor & Preview Workspace (Shown once an image is loaded) -->
+          <div id="editorWorkspace" class="hidden space-y-6">
+            
+            <!-- Compression & Resize Controls Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                  <h3 class="font-bold text-slate-900 text-base">Compression &amp; Resize Settings</h3>
+                </div>
+                <button type="button" id="resetBtn" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition">
+                  Reset Defaults
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Quality Slider & Output Format -->
+                <div class="space-y-5">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <label for="qualitySlider" class="text-sm font-semibold text-slate-700">Compression Quality</label>
+                      <span id="qualityValueBadge" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">80%</span>
+                    </div>
+                    <input id="qualitySlider" type="range" min="10" max="100" value="80" class="w-full" />
+                    <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                      <span>10% (Smallest file)</span>
+                      <span>80% (Balanced)</span>
+                      <span>100% (Max quality)</span>
+                    </div>
+                    <p id="pngNotice" class="hidden mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                      Note: PNG is lossless. Switch to <strong>WebP</strong> or <strong>JPEG</strong> for dramatic file size reduction.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label for="formatSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">Output Format</label>
+                    <select id="formatSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                      <option value="image/webp">WebP (Recommended — Best Compression)</option>
+                      <option value="image/jpeg">JPEG (Universal Compatibility)</option>
+                      <option value="image/png">PNG (Lossless / Transparency)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Dimensions & Aspect Ratio Lock -->
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-slate-700">Resize Dimensions (px)</span>
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input id="aspectRatioToggle" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+                      <span class="text-xs font-medium text-slate-600">Maintain Aspect Ratio</span>
+                    </label>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label for="maxWidthInput" class="block text-xs font-medium text-slate-500 mb-1">Width (px)</label>
+                      <input id="maxWidthInput" type="number" min="16" max="10000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                    </div>
+                    <div>
+                      <label for="maxHeightInput" class="block text-xs font-medium text-slate-500 mb-1">Height (px)</label>
+                      <input id="maxHeightInput" type="number" min="16" max="10000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                    </div>
+                  </div>
+
+                  <!-- Quick Scale Presets -->
+                  <div>
+                    <span class="block text-xs font-medium text-slate-500 mb-1.5">Quick Scale Presets</span>
+                    <div class="grid grid-cols-4 gap-2">
+                      <button type="button" data-scale="1" class="preset-scale-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition">100%</button>
+                      <button type="button" data-scale="0.75" class="preset-scale-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition">75%</button>
+                      <button type="button" data-scale="0.5" class="preset-scale-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition">50%</button>
+                      <button type="button" data-scale="0.25" class="preset-scale-btn py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition">25%</button>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Results Summary Bar & Download CTA -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                
+                <!-- Size Stats -->
+                <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+                  <div>
+                    <span class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Original</span>
+                    <span id="originalSizeText" class="text-base sm:text-lg font-bold text-slate-700">0 KB</span>
+                    <span id="originalDimsText" class="block text-xs text-slate-400">0 × 0 px</span>
+                  </div>
+
+                  <div class="text-slate-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                  </div>
+
+                  <div>
+                    <span class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Compressed</span>
+                    <span id="compressedSizeText" class="text-base sm:text-lg font-extrabold text-indigo-600">0 KB</span>
+                    <span id="compressedDimsText" class="block text-xs text-slate-400">0 × 0 px</span>
+                  </div>
+
+                  <!-- Savings Badge -->
+                  <div>
+                    <span id="savingsBadge" class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      -0% Saved
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Download Action Button -->
+                <div class="shrink-0">
+                  <button type="button" id="downloadBtn" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Download Compressed Image</span>
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Live Before / After Visual Comparison -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 text-base">Live Before &amp; After Preview</h3>
+                <span id="fileNameLabel" class="text-xs font-medium text-slate-500 truncate max-w-[200px] sm:max-w-xs">image.jpg</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Original Preview -->
+                <div class="rounded-xl border border-slate-200 overflow-hidden flex flex-col">
+                  <div class="bg-slate-50 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Original</span>
+                    <span id="origFormatBadge" class="text-[11px] font-semibold text-slate-500">JPG</span>
+                  </div>
+                  <div class="checkerboard h-60 sm:h-72 flex items-center justify-center p-3 overflow-hidden">
+                    <img id="originalPreviewImg" alt="Original uploaded preview" class="max-h-full max-w-full object-contain rounded shadow-2xs" />
+                  </div>
+                </div>
+
+                <!-- Compressed Preview -->
+                <div class="rounded-xl border border-indigo-200 overflow-hidden flex flex-col">
+                  <div class="bg-indigo-50/70 px-3.5 py-2 border-b border-indigo-100 flex items-center justify-between">
+                    <span class="text-xs font-bold text-indigo-700 uppercase tracking-wider">Compressed Output</span>
+                    <span id="compFormatBadge" class="text-[11px] font-bold text-indigo-600">WEBP</span>
+                  </div>
+                  <div class="checkerboard h-60 sm:h-72 flex items-center justify-center p-3 overflow-hidden relative">
+                    <img id="compressedPreviewImg" alt="Compressed output preview" class="max-h-full max-w-full object-contain rounded shadow-2xs" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: ADSENSE 300x250 + PRIVACY HIGHLIGHTS (4 Cols on Desktop) -->
+        <aside class="lg:col-span-4 space-y-6">
+          
+          <!-- AdSense Medium Rectangle Slot (300x250 / Responsive, Fixed Min-Height) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col items-center">
+            <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-2">Advertisement</span>
+            <div class="w-full max-w-[300px] min-h-[250px] rounded-xl border border-dashed border-slate-300 ad-slot-pattern flex flex-col items-center justify-center text-center p-4">
+              <div class="w-10 h-10 rounded-full bg-slate-200/80 text-slate-500 flex items-center justify-center mb-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+              </div>
+              <p class="text-xs font-semibold text-slate-600">Google AdSense Slot (300×250)</p>
+              <p class="text-[11px] text-slate-400 mt-1">Reserved 250px height ensures clean layout stability and policy compliance.</p>
+            </div>
+          </div>
+
+          <!-- Why Client-Side Matters Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              Why SnapShrink is Different
+            </h3>
+            <ul class="space-y-3 text-sm text-slate-600">
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-xs font-bold">✓</span>
+                <span><strong>Zero Server Uploads:</strong> Photos, IDs, and sensitive documents stay strictly on your device.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-xs font-bold">✓</span>
+                <span><strong>Instant Speed:</strong> No waiting in upload queues—compression happens at native browser speed.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-xs font-bold">✓</span>
+                <span><strong>Modern WebP Support:</strong> Convert heavy PNGs and JPEGs into SEO-friendly WebP assets.</span>
+              </li>
+            </ul>
+          </div>
+
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. SEO & ADSENSE-COMPLIANT SUPPORTING CONTENT: HOW IT WORKS           -->
+    <!-- ===================================================================== -->
+    <section id="how-it-works" class="bg-white border-t border-b border-slate-200 py-14 sm:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+          <span class="text-xs font-bold uppercase tracking-widest text-indigo-600">Simple &amp; Transparent</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-3">How Client-Side Image Compression Works</h2>
+          <p class="text-slate-600 text-sm sm:text-base">
+            Unlike traditional online compressors that upload your files to remote cloud servers, SnapShrink uses your browser's built-in HTML5 Canvas engine.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+          <!-- Step 1 -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-6">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center mb-4 shadow-xs">1</div>
+            <h3 class="font-bold text-slate-900 text-lg mb-2">Load Image Locally</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Select or drag a JPG, PNG, or WebP file into the dropzone. Your browser reads the file directly from local memory using the <code class="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">FileReader</code> API—nothing is transmitted over the internet.
+            </p>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-6">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center mb-4 shadow-xs">2</div>
+            <h3 class="font-bold text-slate-900 text-lg mb-2">Tune Quality &amp; Dimensions</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Adjust the compression quality slider, lock aspect ratios while resizing pixel dimensions, or switch formats (such as converting PNG to WebP) with real-time visual feedback.
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-6">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center mb-4 shadow-xs">3</div>
+            <h3 class="font-bold text-slate-900 text-lg mb-2">Save Optimized File</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Inspect the exact byte savings and side-by-side preview, then download your optimized image directly to your device—ready for faster websites, emails, or social uploads.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- FAQ ACCORDION SECTION                                                 -->
+    <!-- ===================================================================== -->
+    <section id="faq" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      <div class="text-center mb-10">
+        <span class="text-xs font-bold uppercase tracking-widest text-indigo-600">Got Questions?</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1 mb-2">Frequently Asked Questions</h2>
+        <p class="text-slate-600 text-sm sm:text-base">Everything you need to know about privacy, image quality, and supported formats.</p>
+      </div>
+
+      <div class="space-y-3" id="faqContainer">
+        <!-- FAQ 1 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <button type="button" class="faq-toggle w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 hover:bg-slate-50 transition">
+            <span>Are my photos ever uploaded to a server?</span>
+            <svg class="faq-icon w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+            <strong>No, never.</strong> SnapShrink is a 100% static, client-side web application. All resizing and compression calculations happen inside your web browser's memory using HTML5 Canvas APIs. You can even disconnect from the internet after loading this page and the compressor will continue to work.
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <button type="button" class="faq-toggle w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 hover:bg-slate-50 transition">
+            <span>Which image formats are supported?</span>
+            <svg class="faq-icon w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+            You can upload <strong>JPG/JPEG</strong>, <strong>PNG</strong>, and <strong>WebP</strong> files and export them into any of those three formats. For websites and blogs, exporting as <strong>WebP</strong> at 75%–85% quality typically delivers the smallest file size while preserving crisp visual detail.
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <button type="button" class="faq-toggle w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 hover:bg-slate-50 transition">
+            <span>Why didn't my PNG file shrink when I lowered the quality slider?</span>
+            <svg class="faq-icon w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+            The PNG standard is strictly <em>lossless</em>, meaning browsers ignore lossy quality percentages when encoding PNG files. To shrink a large PNG, either reduce its pixel dimensions (Width/Height) or change the <strong>Output Format</strong> dropdown to <strong>WebP</strong> (which preserves transparency while cutting file sizes by up to 70%).
+          </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <button type="button" class="faq-toggle w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-slate-900 hover:bg-slate-50 transition">
+            <span>Is SnapShrink free to use for commercial projects?</span>
+            <svg class="faq-icon w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="faq-content hidden px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+            Yes! SnapShrink is completely free for personal, educational, and commercial workflows with no daily file limits or watermarks. The site is supported cleanly through non-intrusive display advertising.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- CLEAN FOOTER WITH POLICY & ABOUT TRIGGERS                             -->
+  <!-- ===================================================================== -->
+  <footer class="bg-slate-900 text-slate-400 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2 text-white font-extrabold text-lg">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-xs">S</span>
+            <span>SnapShrink</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2 max-w-md">
+            Fast, privacy-first client-side image compression and resizing built for creators, developers, and everyday web users.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-5 text-sm font-medium">
+          <a href="#compressor" class="hover:text-white transition">Compressor</a>
+          <a href="#how-it-works" class="hover:text-white transition">How It Works</a>
+          <a href="#faq" class="hover:text-white transition">FAQ</a>
+          <button type="button" onclick="openModal('about')" class="hover:text-white transition">About</button>
+          <button type="button" onclick="openModal('privacy')" class="hover:text-white transition">Privacy Policy</button>
+          <button type="button" onclick="openModal('terms')" class="hover:text-white transition">Terms &amp; Contact</button>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
+        <p>&copy; <span id="currentYear"></span> SnapShrink Utility. All image processing occurs locally in your browser.</p>
+        <p>Static Architecture • Cloudflare Pages &amp; GitHub Pages Ready</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LEGAL / ABOUT / PRIVACY POLICY MODAL (ADSENSE-COMPLIANT)              -->
+  <!-- ===================================================================== -->
+  <div id="infoModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-xl overflow-hidden animate-fadeIn">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900">Privacy Policy</h3>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-6 text-sm text-slate-600 space-y-4 max-h-[70vh] overflow-y-auto leading-relaxed">
+        <!-- Populated dynamically via JS -->
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (100% CLIENT-SIDE CANVAS ENGINE)               -->
+  <!-- ===================================================================== -->
+  <script>
+    // Set current footer year
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+    // DOM Elements
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const selectFileBtn = document.getElementById('selectFileBtn');
+    const samplePhotoBtn = document.getElementById('samplePhotoBtn');
+    const editorWorkspace = document.getElementById('editorWorkspace');
+
+    const qualitySlider = document.getElementById('qualitySlider');
+    const qualityValueBadge = document.getElementById('qualityValueBadge');
+    const formatSelect = document.getElementById('formatSelect');
+    const pngNotice = document.getElementById('pngNotice');
+
+    const maxWidthInput = document.getElementById('maxWidthInput');
+    const maxHeightInput = document.getElementById('maxHeightInput');
+    const aspectRatioToggle = document.getElementById('aspectRatioToggle');
+    const presetScaleBtns = document.querySelectorAll('.preset-scale-btn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const originalSizeText = document.getElementById('originalSizeText');
+    const originalDimsText = document.getElementById('originalDimsText');
+    const compressedSizeText = document.getElementById('compressedSizeText');
+    const compressedDimsText = document.getElementById('compressedDimsText');
+    const savingsBadge = document.getElementById('savingsBadge');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    const fileNameLabel = document.getElementById('fileNameLabel');
+    const origFormatBadge = document.getElementById('origFormatBadge');
+    const compFormatBadge = document.getElementById('compFormatBadge');
+    const originalPreviewImg = document.getElementById('originalPreviewImg');
+    const compressedPreviewImg = document.getElementById('compressedPreviewImg');
+
+    // Application State
+    let state = {
+      originalFile: null,
+      originalImage: null,
+      originalDataUrl: '',
+      originalWidth: 0,
+      originalHeight: 0,
+      originalBytes: 0,
+      originalName: 'image',
+      originalMime: 'image/jpeg',
+      compressedBlob: null,
+      compressedUrl: ''
+    };
+
+    // Helper: Format bytes into human-readable KB / MB
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Helper: Show non-intrusive toast message (never alert())
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('statusToast');
+      const msgEl = document.getElementById('statusToastMsg');
+      const iconEl = document.getElementById('statusToastIcon');
+
+      toast.className = 'max-w-3xl mx-auto mb-6 rounded-xl p-4 border text-sm font-medium flex items-center justify-between shadow-sm transition-all';
+      if (type === 'error') {
+        toast.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+        iconEl.innerHTML = '⚠️';
+      } else {
+        toast.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-800');
+        iconEl.innerHTML = '✨';
+      }
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('statusToast').classList.add('hidden');
+    }
+
+    // Load an Image object from a Blob/File
+    function handleFileUpload(file) {
+      hideToast();
+      const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!file || !validTypes.includes(file.type)) {
+        showToast('Please select a valid JPG, PNG, or WebP image file.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          state.originalFile = file;
+          state.originalImage = img;
+          state.originalDataUrl = e.target.result;
+          state.originalWidth = img.naturalWidth;
+          state.originalHeight = img.naturalHeight;
+          state.originalBytes = file.size;
+          state.originalName = file.name.replace(/\.[^/.]+$/, '');
+          state.originalMime = file.type;
+
+          // Update UI Metadata
+          originalPreviewImg.src = state.originalDataUrl;
+          originalSizeText.textContent = formatBytes(state.originalBytes);
+          originalDimsText.textContent = `${state.originalWidth} × ${state.originalHeight} px`;
+          fileNameLabel.textContent = file.name;
+          origFormatBadge.textContent = file.type.split('/')[1].toUpperCase();
+
+          // Initialize Resize Inputs
+          maxWidthInput.value = state.originalWidth;
+          maxHeightInput.value = state.originalHeight;
+
+          // Reveal Workspace
+          editorWorkspace.classList.remove('hidden');
+          compressImage();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Generate a rich, high-resolution synthetic sample photo via Canvas so user can test with 1 click
+    function loadSamplePhoto() {
+      hideToast();
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = 1600;
+      sampleCanvas.height = 1066;
+      const ctx = sampleCanvas.getContext('2d');
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 720);
+      skyGrad.addColorStop(0, '#1e3a8a');
+      skyGrad.addColorStop(0.5, '#3b82f6');
+      skyGrad.addColorStop(1, '#93c5fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, 1600, 1066);
+
+      // Sun glow
+      const sunGrad = ctx.createRadialGradient(1180, 260, 20, 1180, 260, 220);
+      sunGrad.addColorStop(0, '#fef08a');
+      sunGrad.addColorStop(0.4, 'rgba(253, 224, 71, 0.55)');
+      sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(1180, 260, 220, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distant Mountain Range
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(0, 720);
+      ctx.lineTo(280, 420);
+      ctx.lineTo(560, 620);
+      ctx.lineTo(890, 350);
+      ctx.lineTo(1240, 590);
+      ctx.lineTo(1600, 380);
+      ctx.lineTo(1600, 750);
+      ctx.lineTo(0, 750);
+      ctx.closePath();
+      ctx.fill();
+
+      // Foreground Hills
+      const hillGrad = ctx.createLinearGradient(0, 620, 0, 1066);
+      hillGrad.addColorStop(0, '#059669');
+      hillGrad.addColorStop(1, '#064e3b');
+      ctx.fillStyle = hillGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 690);
+      ctx.bezierCurveTo(450, 580, 950, 820, 1600, 650);
+      ctx.lineTo(1600, 1066);
+      ctx.lineTo(0, 1066);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle photographic grain / texture circles for realistic compression behavior
+      for (let i = 0; i < 1800; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 1600, Math.random() * 1066, Math.random() * 3 + 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Watermark badge inside sample image
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillRect(48, 960, 440, 58);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.fillText('SnapShrink Sample Landscape (1600×1066)', 68, 997);
+
+      // Export sample as high-size PNG so user sees dramatic savings immediately
+      sampleCanvas.toBlob((blob) => {
+        const sampleFile = new File([blob], 'sample-landscape-photo.png', { type: 'image/png' });
+        handleFileUpload(sampleFile);
+        showToast('Loaded sample photo (1600×1066 PNG). Adjust the quality slider or resize controls below!');
+      }, 'image/png');
+    }
+
+    // Core Compression & Resizing Function (HTML5 Canvas)
+    function compressImage() {
+      if (!state.originalImage) return;
+
+      const quality = parseInt(qualitySlider.value, 10) / 100;
+      const targetMime = formatSelect.value;
+      const targetWidth = Math.max(16, parseInt(maxWidthInput.value, 10) || state.originalWidth);
+      const targetHeight = Math.max(16, parseInt(maxHeightInput.value, 10) || state.originalHeight);
+
+      // Toggle PNG lossless info notice
+      if (targetMime === 'image/png') {
+        pngNotice.classList.remove('hidden');
+      } else {
+        pngNotice.classList.add('hidden');
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+
+      // High-quality bicubic smoothing
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Fill white background if converting transparent image to JPEG
+      if (targetMime === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+      }
+
+      ctx.drawImage(state.originalImage, 0, 0, targetWidth, targetHeight);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return;
+
+          if (state.compressedUrl) {
+            URL.revokeObjectURL(state.compressedUrl);
+          }
+
+          state.compressedBlob = blob;
+          state.compressedUrl = URL.createObjectURL(blob);
+
+          // Update Preview & Metrics
+          compressedPreviewImg.src = state.compressedUrl;
+          compressedSizeText.textContent = formatBytes(blob.size);
+          compressedDimsText.textContent = `${targetWidth} × ${targetHeight} px`;
+          compFormatBadge.textContent = targetMime.split('/')[1].toUpperCase();
+
+          // Calculate Percentage Saved
+          const diff = state.originalBytes - blob.size;
+          const percent = ((diff / state.originalBytes) * 100).toFixed(1);
+
+          if (diff > 0) {
+            savingsBadge.textContent = `-${percent}% Saved (${formatBytes(diff)})`;
+            savingsBadge.className = 'inline-flex items-center px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          } else {
+            savingsBadge.textContent = `+${Math.abs(percent)}% Larger (Try WebP/JPEG)`;
+            savingsBadge.className = 'inline-flex items-center px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-50 text-amber-700 border border-amber-200';
+          }
+        },
+        targetMime,
+        quality
+      );
+    }
+
+    // Event Listeners: File Upload & Drag-and-Drop
+    selectFileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    samplePhotoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      loadSamplePhoto();
+    });
+
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFileUpload(e.target.files[0]);
+      }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-indigo-500', 'bg-indigo-50/40');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Event Listeners: Controls
+    qualitySlider.addEventListener('input', () => {
+      qualityValueBadge.textContent = `${qualitySlider.value}%`;
+      compressImage();
+    });
+
+    formatSelect.addEventListener('change', compressImage);
+
+    maxWidthInput.addEventListener('input', () => {
+      if (aspectRatioToggle.checked && state.originalWidth > 0) {
+        const w = parseInt(maxWidthInput.value, 10) || 1;
+        const ratio = state.originalHeight / state.originalWidth;
+        maxHeightInput.value = Math.max(1, Math.round(w * ratio));
+      }
+      compressImage();
+    });
+
+    maxHeightInput.addEventListener('input', () => {
+      if (aspectRatioToggle.checked && state.originalHeight > 0) {
+        const h = parseInt(maxHeightInput.value, 10) || 1;
+        const ratio = state.originalWidth / state.originalHeight;
+        maxWidthInput.value = Math.max(1, Math.round(h * ratio));
+      }
+      compressImage();
+    });
+
+    presetScaleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!state.originalWidth) return;
+        const scale = parseFloat(btn.getAttribute('data-scale'));
+        maxWidthInput.value = Math.max(16, Math.round(state.originalWidth * scale));
+        maxHeightInput.value = Math.max(16, Math.round(state.originalHeight * scale));
+        compressImage();
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      if (!state.originalWidth) return;
+      qualitySlider.value = 80;
+      qualityValueBadge.textContent = '80%';
+      formatSelect.value = 'image/webp';
+      aspectRatioToggle.checked = true;
+      maxWidthInput.value = state.originalWidth;
+      maxHeightInput.value = state.originalHeight;
+      compressImage();
+    });
+
+    // Download Button
+    downloadBtn.addEventListener('click', () => {
+      if (!state.compressedUrl) return;
+      const extMap = {
+        'image/webp': 'webp',
+        'image/jpeg': 'jpg',
+        'image/png': 'png'
+      };
+      const ext = extMap[formatSelect.value] || 'webp';
+      const link = document.createElement('a');
+      link.href = state.compressedUrl;
+      link.download = `${state.originalName}-snapshrink.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // Mobile Navigation Menu Toggle
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    function closeMobileMenu() {
+      mobileMenu.classList.add('hidden');
+    }
+
+    // FAQ Accordion Logic
+    document.querySelectorAll('.faq-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        const content = button.nextElementSibling;
+        const icon = button.querySelector('.faq-icon');
+        const isOpen = !content.classList.contains('hidden');
+
+        // Close all items for clean single-open accordion feel
+        document.querySelectorAll('.faq-content').forEach((el) => el.classList.add('hidden'));
+        document.querySelectorAll('.faq-icon').forEach((el) => el.classList.remove('rotate-180'));
+
+        if (!isOpen) {
+          content.classList.remove('hidden');
+          icon.classList.add('rotate-180');
+        }
+      });
+    });
+
+    // Legal / Policy / About Modal Content (AdSense Readiness)
+    const modalData = {
+      about: {
+        title: 'About SnapShrink',
+        body: `
+          <p><strong>SnapShrink</strong> is a lightweight, static browser-based utility built to solve an everyday web problem: reducing image file sizes quickly without compromising user privacy.</p>
+          <p>Modern websites, blogs, and email attachments require fast-loading visuals, yet uploading personal or confidential images to third-party servers carries unnecessary privacy risks. SnapShrink eliminates server uploads entirely by executing all image decoding, resizing, and encoding locally inside your browser using standard HTML5 Canvas APIs.</p>
+          <p>Hosted on global static edge infrastructure, SnapShrink loads in milliseconds and works seamlessly across desktop, tablet, and mobile devices.</p>
+        `
+      },
+      privacy: {
+        title: 'Privacy Policy',
+        body: `
+          <p><strong>Last Updated:</strong> November 2026</p>
+          <h4 class="font-bold text-slate-900">1. Zero Image Upload Guarantee</h4>
+          <p>SnapShrink processes all images strictly on the client side (inside your local web browser). Your files are never uploaded, transmitted, stored, or logged on any external server.</p>
+          <h4 class="font-bold text-slate-900">2. Google AdSense &amp; Advertising Cookies</h4>
+          <p>This website uses Google AdSense to display advertisements that keep our tools free. Google, as a third-party vendor, uses cookies (such as the DoubleClick cookie) to serve ads based on a user's prior visits to this website or other websites on the internet.</p>
+          <p>Users may opt out of personalized advertising by visiting <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer" class="text-indigo-600 underline">Google Ads Settings</a>.</p>
+          <h4 class="font-bold text-slate-900">3. Static Hosting Logs</h4>
+          <p>Our static CDN provider (such as Cloudflare Pages or GitHub Pages) may collect standard, anonymized HTTP request metadata (e.g., browser type, country-level region) solely for DDoS protection and network reliability.</p>
+        `
+      },
+      terms: {
+        title: 'Terms of Use & Contact',
+        body: `
+          <h4 class="font-bold text-slate-900">Terms of Use</h4>
+          <p>SnapShrink is provided "as is" without warranties of any kind. Because all processing occurs locally in your browser, you retain 100% ownership and copyright of all input and output files. Always keep backups of irreplaceable original files before batch-replacing assets.</p>
+          <h4 class="font-bold text-slate-900">Contact Us</h4>
+          <p>Have feedback, bug reports, or partnership inquiries? Reach our static site maintainer team at:</p>
+          <p class="font-mono text-xs bg-slate-100 p-3 rounded-xl border border-slate-200 text-slate-800">support@snapshrink-utility.example.com</p>
+        `
+      }
+    };
+
+    function openModal(key) {
+      const modal = document.getElementById('infoModal');
+      const data = modalData[key] || modalData.privacy;
+      document.getElementById('modalTitle').textContent = data.title;
+      document.getElementById('modalBody').innerHTML = data.body;
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('infoModal').classList.add('hidden');
+    }
+
+    // Close modal when clicking outside dialog card
+    document.getElementById('infoModal').addEventListener('click', (e) => {
+      if (e.target.id === 'infoModal') closeModal();
+    });
+  </script>
+</body>
+</html>
